@@ -1,0 +1,129 @@
+{
+  "repoName": "book-tuitionhub",
+  "lane": "book",
+  "productName": "TuitionHub",
+  "displayTitle": "TuitionHub - Coaching Class Manager",
+  "sourceFolder": "nestlancer-documentation/projects/13-tuitionhub",
+  "stage": "planning",
+  "seedStatus": "not_seeded",
+  "notes": [
+    "Copied from the planning pack. No quote has been issued, no payment has been received, and no delivery has been accepted.",
+    "Request budget on the studio API is paise. Quote line items are rupees. Payment amounts are paise.",
+    "Assign a real Nestlancer client account before writing seed JSON. Do not mark this project completed in seed until handover evidence exists."
+  ],
+  "request": {
+    "title": "TuitionHub - Coaching Class Manager",
+    "description": "Coaching centres run on Excel + WhatsApp. The original business claims are supplied assumptions, not independently validated market statistics.",
+    "buildConcept": "Student fees, attendance via QR, test results, parent WhatsApp alerts.",
+    "intendedBuyer": "Coaching Institute",
+    "clientAccount": null,
+    "category": "webDevelopment",
+    "currency": "INR",
+    "budget": {
+      "proposedRupees": 18000,
+      "proposedPaise": 1800000,
+      "minPaise": 1800000,
+      "maxPaise": 1800000,
+      "flexible": false
+    },
+    "requirements": [
+      "F1: Maintain one institute student roster.",
+      "F2: Record attendance through staff-supervised QR scanning.",
+      "F3: Track fee dues and receipts.",
+      "F4: Publish test marks and approved parent notifications."
+    ],
+    "timeline": null
+  },
+  "quote": {
+    "status": "not_issued",
+    "currency": "INR",
+    "taxPercentage": null,
+    "taxNote": "Tax treatment is unconfirmed. Hosting, domains, messaging, API fees and payment transaction fees are excluded and paid by the client.",
+    "totalRupees": 18000,
+    "totalPaise": 1800000,
+    "pilotLabel": "bounded pilot MVP",
+    "lineItems": [
+      {
+        "description": "Brief, prototype and provider feasibility",
+        "quantity": 1,
+        "unitPriceRupees": 3600,
+        "unitPricePaise": 360000
+      },
+      {
+        "description": "Implement the approved pilot workflow",
+        "quantity": 1,
+        "unitPriceRupees": 9900,
+        "unitPricePaise": 990000
+      },
+      {
+        "description": "Acceptance tests and defect corrections",
+        "quantity": 1,
+        "unitPriceRupees": 2700,
+        "unitPricePaise": 270000
+      },
+      {
+        "description": "Deployment instructions and handover",
+        "quantity": 1,
+        "unitPriceRupees": 1800,
+        "unitPricePaise": 180000
+      }
+    ],
+    "schedule": {
+      "label": "50/50",
+      "advance": {
+        "when": "accepted quote/agreement",
+        "rupees": 9000,
+        "paise": 900000
+      },
+      "final": {
+        "when": "agreed final review gate",
+        "rupees": 9000,
+        "paise": 900000
+      }
+    },
+    "revisionsIncluded": null,
+    "requiresContract": null,
+    "validUntil": null,
+    "excludedScope": "Online examinations, LMS video, accounting integration, biometric attendance. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification."
+  },
+  "delivery": {
+    "status": "not_started",
+    "truthfulDescription": "proposed TuitionHub pilot for Coaching Institute",
+    "gates": [
+      {
+        "id": "M1",
+        "name": "M1 — scope feasibility",
+        "evidence": "F1 inputs, sample data, access/permissions and provider sandbox success",
+        "clientApproval": "Owner approves bounded scope and baseline fixtures",
+        "status": "pending"
+      },
+      {
+        "id": "M2",
+        "name": "M2 — reviewable pilot",
+        "evidence": "Demonstrate F1–F4 and failure handling on staging",
+        "clientApproval": "Owner reviews artifacts and requests in-scope corrections",
+        "status": "pending"
+      },
+      {
+        "id": "M3",
+        "name": "M3 — handover",
+        "evidence": "Acceptance tests, repository/export, deployment instructions and restore evidence",
+        "clientApproval": "Named signatory records final acceptance",
+        "status": "pending"
+      }
+    ],
+    "goNoGo": [
+      "Protect minors' data and guardian consent.",
+      "QR possession alone is not identity proof.",
+      "Marks visible only to authorized guardians."
+    ],
+    "repositoryUrl": null,
+    "deploymentUrl": null,
+    "acceptance": {
+      "signatory": null,
+      "date": null
+    },
+    "paymentsReceived": [],
+    "finalDelivery": null
+  }
+}
