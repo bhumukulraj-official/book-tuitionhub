@@ -1,33 +1,36 @@
 # Testing and acceptance — TuitionHub
 
-Proposed plan; **no tests have been executed and no acceptance passed**.
+Status: **cases defined; execution not yet recorded**. Use synthetic students/guardians/batches, QR scans and notification test mode. Every case needs fixture, environment, provider mode, result, timestamp, reviewer and sanitized evidence.
 
-## Feature traceability
-| Test / requirement | Scenario | Expected evidence |
-|---|---|---|
-| AT-01 / F1 | Maintain one institute student roster | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-02 / F2 | Record attendance through staff-supervised QR scanning | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-03 / F3 | Track fee dues and receipts | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-04 / F4 | Publish test marks and approved parent notifications | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
+## Feature acceptance cases
 
-## Domain-specific review
-- Verify the exact sequence `enrolled → active → fee_due_or_paid → completed` on approved fixtures, including a rejected/failed branch; record actual transition guards in implementation tests.
-- Validate the entity relationships in ARCHITECTURE.md: deleting or editing one student cannot corrupt related attendance records; archived records follow the agreed retention policy.
-- Review each product-specific constraint below with a named business owner, not only a developer:
-- Protect minors' data and guardian consent.
-- QR possession alone is not identity proof.
-- Marks visible only to authorized guardians.
+| ID | Feature | Pass case | Fail case |
+|---|---|---|---|
+| TH-F1-P / TH-F1-F | Student roster | **Pass:** staff creates a valid student/batch/guardian relationship with required consent and sees the roster. | **Fail:** duplicate student ID, invalid batch/guardian or missing required consent leaves the roster unchanged; teacher/student/guardian/anonymous cannot manage or read others; cross-institute access is denied. |
+| TH-F2-P / TH-F2-F | Supervised QR attendance | **Pass:** staff opens a session and a valid student QR records one attendance with staff/timestamp/batch. | **Fail:** invalid/revoked QR, wrong batch/session or duplicate scan creates no extra attendance; student cannot self-check-in/scan others; guardian/anonymous cannot record; teacher cannot access unassigned batches. |
+| TH-F3-P / TH-F3-F | Fees/receipts | **Pass:** an approved fee rule creates the correct due and a valid receipt/reference allocates it with history. | **Fail:** duplicate reference, invalid amount/period or stale allocation leaves the ledger unchanged; teacher/student/guardian/worker cannot record/alter or read others; no accounting sync occurs. |
+| TH-F4-P / TH-F4-F | Marks/parent notifications | **Pass:** an assigned teacher enters valid marks, authorized staff publishes and an approved consented guardian notification records provider status. | **Fail:** invalid marks, missing consent or provider failure leaves prior state unchanged/retryable; teacher cannot publish outside scope/approve notifications; guardian/student cannot edit marks; worker cannot approve its queue; duplicate sends create no second message. |
 
-## Automated checks before release
-- Unit: validation boundaries, state guards, deterministic totals/rules and timezone-sensitive dates. Financial units must survive save/read/export without a 100x error.
-- Integration: DB constraints, provider sandbox request/response mapping, denied OAuth scope, timeout/rate limit and expired credentials. No mock-only “production ready” claim.
-- Retry/concurrency: resend one input/event twice, crash after persistence and retry, then prove no duplicate irreversible action. Test concurrent requests to a scarce slot/stock/ticket when applicable.
-- Access control: anonymous user denied on private routes; user A cannot read/update user B objects; operator access cannot disclose secrets. Worker-only configuration permissions tested instead of irrelevant signup tests.
-- Abuse: oversize/malformed upload, injected HTML/script, prompt injection for AI paths, invalid webhook signature and unsafe URLs where those surfaces exist.
-- End-to-end: approved fixture through F1–F4 to final visible artifact/history; UI loading/empty/error/retry states and keyboard/mobile checks where UI exists.
+## QR, fee, marks and notification checks
 
-## Operational acceptance
-Deploy staging, run smoke test, restore backup into isolated storage/database and verify one representative record/artifact. Validate error notifications without posting private data. Record tested provider sandbox versus production clearly, with consent for any production test transaction.
+- Verify every transition in `PILOT_SPEC.md` §"State and action rules", including fee paid, marks addendum, notification approval and opt-out.
+- Test QR tampering/rotation/revocation, wrong batch/session, duplicate scans and staff-supervision requirement.
+- Hand-check fee rules/receipts, duplicate references and allocation; verify marks scale/visibility and post-publish addenda.
+- Replay notification requests and provider callbacks; confirm one message per student/event/rule and correct opt-out suppression.
+
+## Security and operational checks
+
+- Staff/teacher/student/guardian/worker permissions are enforced server-side; guardian sees only linked student records; anonymous is denied.
+- Minors' data, guardian contacts, payment references and provider secrets are absent from logs/public pages; retention/consent are verified.
+- Staging smoke, backup restore and one representative roster/attendance/fee/marks/notification verification are recorded before M3.
 
 ## Release gate / evidence register
-No unresolved critical/high security or data-loss defects; business owner approves F1–F4 and exclusions. Record test ID, fixture, environment, result, timestamp, sanitized screenshot/log and reviewer in the actual handover. All current results are **NOT RUN**. Numeric load/accuracy targets require agreed representative samples; no benchmark is invented here.
+
+No unresolved critical/high security, cross-family access, attendance/fee/marks-integrity, minors'-privacy or duplicate-message defect is accepted. The institute owner approves F1–F4, roles/QR/fees/marks/notification/retention rules and exclusions. All current results are **NOT RUN**.
+
+| Evidence item | Required record |
+|---|---|
+| Test execution | Test ID, fixture ID, environment, provider mode, result, timestamp and reviewer |
+| Attendance/fee evidence | QR/session/staff, duplicate result, fee rule/reference/allocation |
+| Marks/notification evidence | Marks version/visibility, consent/approval/idempotency and provider status |
+| Handover | Accepted limitations, minors' retention owner and client signatory |

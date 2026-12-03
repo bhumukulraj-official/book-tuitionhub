@@ -28,8 +28,14 @@ Quote line items on the studio API use rupees.
 Online examinations, LMS video, accounting integration, biometric attendance. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| TH-01 staff/teacher/student/guardian roles, batches, enrollment/completion and consent | Client institute owner | Open — blocker | M1; blocks F1/F2/F4 |
+| TH-02 QR content/rotation, staff supervision and session/identity rules | Client institute owner + Studio lead | Open — blocker | M1; blocks F2 |
+| TH-03 duplicate attendance, wrong batch/session and manual correction rights | Client institute owner | Open — blocker | M1; blocks F2 |
+| TH-04 fee rules/periods, receipt numbering/reference uniqueness and allocation | Client institute owner + accountant | Open — blocker | M1; blocks F3 |
+| TH-05 assessment scale, marks visibility, edit/addendum and publish rights | Client institute owner | Open — blocker | M2; blocks F4 |
+| TH-06 parent notification provider/channel/template, consent/opt-out, approval and schedule | Client institute owner + provider | Open — blocker | M1; blocks F4 |
+| TH-07 minors retention/deletion, representative fixtures and acceptance signatory | Client owner + privacy owner | Open — blocker | M2/M3; blocks acceptance |
+| TH-08 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |

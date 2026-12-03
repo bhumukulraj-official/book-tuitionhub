@@ -1,41 +1,54 @@
 # Architecture — TuitionHub
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹30,500 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Decision records are in `adr/`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹30,500 envelope realistic. The list originally suggests: `Next.js, Node.js, PostgreSQL, WhatsApp API`. Select maintained supported versions during implementation; do not freeze Next.js 14 or particular AI model names merely because the idea list mentions them.
 
-Modules: identity/configuration → student, attendance, fee → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with a bounded parent-notification worker.** Modules: staff/teacher/student/guardian identity → roster/batches → staff-supervised QR sessions/attendance → fee rules/dues/receipts → marks entry/publish/version → approved parent notification/provider status → audit/retention. Every mutation passes server-side validation and institute/batch/family scope authorization. No biometric, online-exam, LMS-video or accounting module exists.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: roster/batch → staff session/QR scan → attendance. Fee rule → due → manual receipt/allocation. Teacher marks draft → authorized publish → optional approved notification. Notifications are queued/idempotent; source records are synchronous and versioned. Provider failure leaves retryable state and never false success or source changes.
 
-## Conceptual data model
-- `Student(guardianContact,batchId)`
-- `Attendance(studentId,date,status)`
-- `Fee(studentId,amountPaise,dueAt,status)`
-- `Result(studentId,test,marks)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `Student(id,businessId,studentNumber,name,batchId,status,guardianLinks)` — Staff read/write; Teacher read assigned; Student read own; Guardian read linked; Worker read.
+- `Guardian(id,businessId,name,contactRef,consentStatus)` and `StudentGuardian(studentId,guardianId,relationship)` — Staff read/write; Guardian read/update own contact/consent; Student read own link.
+- `Batch(id,businessId,name,teacherIds,status)` — Staff read/write; Teacher read assigned; Student/Guardian read own batch label.
+- `AttendanceSession(id,batchId,date,status,openedBy)` and `Attendance(id,sessionId,studentId,qrVersion,status,scannedBy,scannedAt)` — Staff/Teacher read/write within assignment; Student/Guardian read own; Worker read. Unique session + student.
+- `FeeRule(id,businessId,batchId,version,amountMinor,currency,period,status,approvedBy)` — Staff read/write/approve; Worker read.
+- `FeeDue(id,studentId,feeRuleId,period,amountMinor,status,dueDate)` — Staff read/write; Student/Guardian read own; Worker read. Unique student + rule + period.
+- `Receipt(id,businessId,studentId,amountMinor,currency,paymentReference,receivedAt,status,createdBy)` — Staff read/write; Student/Guardian read own; Worker read. Unique business + payment reference.
+- `Mark(id,studentId,batchId,assessment,score,scale,status,version,enteredBy,publishedBy)` — Staff/Teacher read/write within assignment; Student/Guardian read published own; Worker read.
+- `ParentNotification(id,studentId,sourceEvent,ruleVersion,templateVersion,idempotencyKey,status,providerReference,sanitizedError,approvedBy,nextAttemptAt)` — Staff read/approve/retry; Worker create/update; Guardian receives own message only.
+- `ProviderEvent(id,businessId,providerEventId,payloadHash,processedAt)` — Worker create; unique provider event ID.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Staff read; service append. Redact minor/guardian/payment/provider data.
+
+All entities carry stable IDs, business scope and created/updated timestamps. Money is integer minor units with currency. QR token hashes, attendance uniqueness, fee references, marks versions and notification idempotency are enforced. Exact constraints/retention are implemented after TH-01 to TH-07 close.
 
 ## State flow and invariants
-`enrolled → active → fee_due_or_paid → completed`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+Student: `enrolled → active → fee_due_or_paid → completed`; attendance: `session_open → recorded`; marks: `draft → published`; notification: `queued → approved → sent_or_failed`
+
+- Valid roster/batch creates `enrolled`; activation moves `enrolled → active`; fee generation creates `fee_due_or_paid` with `fee_due`; full approved allocation marks `paid`; completion follows TH-01.
+- Staff opens a session and scans a valid QR: `session_open → recorded` with staff/timestamp; duplicate scans follow TH-03 and never create duplicate attendance.
+- Teacher enters marks as `draft`; authorized publish moves `draft → published`; edits after publish create a new version/addendum under TH-05 and preserve prior marks.
+- Approved marks/attendance/fee events may create a queued notification; staff approval is required before send. Provider status updates notification only, not the source record.
+- Duplicate notification requests use idempotency keys and cannot create duplicate messages; opt-out suppresses future sends.
+
+Reject invalid transitions and stale versions. A failed scan/save/send leaves the prior state unchanged and visible for retry.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-institute scope. Every student, guardian, batch, attendance, fee, mark and notification query checks institute/batch/family scope; anonymous access is denied.
+- Use one maintained auth mechanism with secure sessions. Staff administer; teachers access assigned batches; students/guardians access own/linked records; worker cannot alter source records or approve its queue.
+- Validate QR signatures/rotation, staff session, batch/session duplicates, fee references/amounts, marks scale/visibility and notification consent/template. Parameterize database access.
+- Store QR token hashes and keep minor/guardian data out of logs/public pages. Record audit for roster, attendance, fees, marks, notifications and denied attempts.
+- Use synthetic students/guardians/provider test mode until production approval. Agree minors' retention/deletion, consent, backup and offboarding before live data.
 
 ## Product-specific safety / design decisions
-- Protect minors' data and guardian consent.
-- QR possession alone is not identity proof.
-- Marks visible only to authorized guardians.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- QR attendance requires staff supervision; no unsupervised self-check-in or biometric attendance.
+- Duplicate scans and payment references are rejected; marks are versioned/addended after publication.
+- Parent notifications require consent and staff approval; provider status never changes source records.
+- Minors' data is minimized and retention/deletion follows the approved policy.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `adr/`.
