@@ -1,6 +1,6 @@
 # TuitionHub - Coaching Class Manager
 
-- Provisional development budget: **₹18,000** (bounded pilot MVP); within the owner's ₹2,000–₹50,000 range. Tax treatment is unconfirmed.
+- Provisional development budget: **₹30,500** (bounded pilot MVP); within the ₹25,000–₹35,000 project range. Tax treatment is unconfirmed.
 - Intended buyer: Coaching Institute. This describes a target persona, not a verified customer.
 - Original concept: Student fees, attendance via QR, test results, parent WhatsApp alerts.
 - This pack narrows the original promise to an affordable pilot. Original stack suggestions are not mandatory architecture decisions.

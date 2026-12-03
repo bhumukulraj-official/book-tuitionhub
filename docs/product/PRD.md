@@ -1,6 +1,6 @@
 # Product requirements — TuitionHub
 
-Status: approved for build. Budget envelope: ₹18,000.
+Status: approved for build. Budget envelope: ₹30,500.
 
 ## Business problem
 Coaching centres run on Excel + WhatsApp. The original business claims are supplied assumptions, not independently validated market statistics.
